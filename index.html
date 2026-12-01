@@ -808,7 +808,16 @@ $('c-copy').addEventListener('click',()=>{const txt=$('c-out').textContent;
 /* ---------- Pages (hash routing) ---------- */
 const views=[...document.querySelectorAll('.view')];
 const pageKey={retire:'nav_retire',estate:'nav_estate',guide:'nav_guide',checklist:'nav_check',contact:'nav_contact'};
-function current(){const h=location.hash.slice(1);return views.some(x=>x.id===h)?h:'home'}
+let cur=null; /* เก็บหน้าปัจจุบันในหน่วยความจำ: ใช้ได้แม้ฝังใน iframe (Streamlit) ที่ location.hash ใช้ไม่ได้ */
+function current(){const h=cur!==null?cur:location.hash.slice(1);return views.some(x=>x.id===h)?h:'home'}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[href^="#"]');if(!a)return;
+  const id=a.getAttribute('href').slice(1);
+  if(id!=='home'&&!views.some(x=>x.id===id))return;
+  e.preventDefault();cur=id;
+  try{if(location.protocol!=='about:')history.replaceState(null,'','#'+id)}catch(er){}
+  route();
+});
 function setTitle(){const id=current();document.title=id==='home'?t('brand'):t(pageKey[id])+' · '+t('brand')}
 function route(){
   const id=current();
@@ -816,7 +825,7 @@ function route(){
   document.querySelectorAll('.nav ul a').forEach(a=>{if(a.getAttribute('href')==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   setTitle();window.scrollTo(0,0);
 }
-window.addEventListener('hashchange',route);
+window.addEventListener('hashchange',()=>{cur=null;route()});
 
 /* ---------- Apply language ---------- */
 function applyLang(){
